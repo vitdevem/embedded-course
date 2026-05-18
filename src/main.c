@@ -15,10 +15,14 @@ void app_main(void) {
     gpio_set_level(PIN_YELLOW, 0);
     gpio_set_direction(PIN_GREEN, GPIO_MODE_OUTPUT);
     gpio_set_level(PIN_GREEN, 0);
+
+    //pullup resistor
+    gpio_set_pull_mode(PIN_BUTTON, GPIO_PULLUP_ONLY);
     
     uint64_t stateStart = esp_timer_get_time();
     uint64_t blinkStart = esp_timer_get_time();
     int8_t blinkOn = 0;
+    uint64_t lastButtonTime = 0;
 
     while(true) {
         if (currentState == GREEN) {
@@ -89,6 +93,19 @@ void app_main(void) {
                 gpio_set_level(PIN_YELLOW, blinkOn);
                 blinkStart = esp_timer_get_time();
             }
+        }
+        
+        int stateButton = gpio_get_level(PIN_BUTTON);
+        if(stateButton == 0 && esp_timer_get_time() - lastButtonTime > DEBOUNCE_TIME) {
+            lastButtonTime = esp_timer_get_time();
+            if (currentState == YELLOW_BLINK) {
+                currentState = RED_YELLOW;
+            }
+            else {
+                currentState = YELLOW_BLINK;
+            }
+            stateStart = esp_timer_get_time();
+            blinkOn = 0;
         }
     }
 }
