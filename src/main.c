@@ -6,7 +6,9 @@
 #include "config.h"
 #include "state.h"
 
-State currentState = YELLOW_BLINK; // init state
+#include "esp_log.h"
+
+enum State currentState = GREEN; // init state
 
 void app_main(void) {
     gpio_set_direction(PIN_RED, GPIO_MODE_OUTPUT);
@@ -17,11 +19,12 @@ void app_main(void) {
     gpio_set_level(PIN_GREEN, 0);
 
     //pullup resistor
+    gpio_set_direction(PIN_BUTTON, GPIO_MODE_INPUT);
     gpio_set_pull_mode(PIN_BUTTON, GPIO_PULLUP_ONLY);
     
     uint64_t stateStart = esp_timer_get_time();
     uint64_t blinkStart = esp_timer_get_time();
-    int8_t blinkOn = 0;
+    int8_t blinkOn = 1;
     uint64_t lastButtonTime = 0;
 
     while(true) {
@@ -29,6 +32,9 @@ void app_main(void) {
             gpio_set_level(PIN_GREEN, 1);
             gpio_set_level(PIN_RED, 0);
             gpio_set_level(PIN_YELLOW, 0);
+            #ifdef DEBUG
+            ESP_LOGI("DEBUG", "green");
+            #endif
 
             if (esp_timer_get_time() - stateStart >= GREEN_TIME) {
                 currentState = GREEN_BLINK;
@@ -40,8 +46,11 @@ void app_main(void) {
             gpio_set_level(PIN_YELLOW, 0);
 
             if (esp_timer_get_time() - blinkStart >= BLINK_INTERVAL) {
-                blinkOn = !blinkOn;
                 gpio_set_level(PIN_GREEN, blinkOn);
+                #ifdef DEBUG
+                ESP_LOGI("DEBUG", "gree_blink");
+                #endif
+                blinkOn = !blinkOn;
                 blinkStart = esp_timer_get_time();
             }
 
@@ -55,6 +64,9 @@ void app_main(void) {
             gpio_set_level(PIN_GREEN, 0);
             gpio_set_level(PIN_RED, 0);
             gpio_set_level(PIN_YELLOW, 1);
+            #ifdef DEBUG
+            ESP_LOGI("DEBUG", "yellow");
+            #endif
 
             if (esp_timer_get_time() - stateStart >= YELLOW_TIME) {
                 currentState = RED;
@@ -66,6 +78,9 @@ void app_main(void) {
             gpio_set_level(PIN_GREEN, 0);
             gpio_set_level(PIN_RED, 1);
             gpio_set_level(PIN_YELLOW, 0);
+            #ifdef DEBUG
+            ESP_LOGI("DEBUG", "red");
+            #endif
 
             if (esp_timer_get_time() - stateStart >= RED_TIME) {
                 currentState = RED_YELLOW;
@@ -77,9 +92,15 @@ void app_main(void) {
             gpio_set_level(PIN_GREEN, 0);
             gpio_set_level(PIN_RED, 1);
             gpio_set_level(PIN_YELLOW, 1);
+            #ifdef DEBUG
+            ESP_LOGI("DEBUG", "red-yellow");
+            #endif
 
             if (esp_timer_get_time() - stateStart >= RED_YELLOW_TIME) {
                 currentState = GREEN;
+                #ifdef DEBUG
+                ESP_LOGI("DEBUG", "red-yellow green");
+                #endif
                 stateStart = esp_timer_get_time();
             }
         }
@@ -89,14 +110,20 @@ void app_main(void) {
             gpio_set_level(PIN_RED, 0);
 
             if (esp_timer_get_time() - blinkStart >= BLINK_INTERVAL) {
-                blinkOn = !blinkOn;
+                #ifdef DEBUG
+                ESP_LOGI("DEBUG", "yellow_blink");
+                #endif
                 gpio_set_level(PIN_YELLOW, blinkOn);
+                blinkOn = !blinkOn;
                 blinkStart = esp_timer_get_time();
             }
         }
         
         int stateButton = gpio_get_level(PIN_BUTTON);
-        if(stateButton == 0 && esp_timer_get_time() - lastButtonTime > DEBOUNCE_TIME) {
+        if(stateButton == 1 && esp_timer_get_time() - lastButtonTime > DEBOUNCE_TIME) {
+            #ifdef DEBUG
+            ESP_LOGI("DEBUG", "click");
+            #endif
             lastButtonTime = esp_timer_get_time();
             if (currentState == YELLOW_BLINK) {
                 currentState = RED_YELLOW;
@@ -107,5 +134,6 @@ void app_main(void) {
             stateStart = esp_timer_get_time();
             blinkOn = 0;
         }
+        vTaskDelay(10 / portTICK_PERIOD_MS);
     }
 }

@@ -9,4 +9,4 @@ enum State {
     YELLOW_BLINK
 };
 
-extern State currentState;
+extern enum State currentState;
