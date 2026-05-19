@@ -31,6 +31,7 @@ void loop() {
   static uint32_t sumTime = 0;
   static LedMode currentMode = LedMode::Blink;
   static uint64_t lastDebouncetime = millis();
+  static bool modeChanged = true;
 
   static uint32_t lastToggle = 0;
   static bool isOn = false;
@@ -40,6 +41,8 @@ void loop() {
     lastDebouncetime = millis();
     g_buttonPressed = false;
     currentMode = static_cast<LedMode>((static_cast<uint8_t>(currentMode) + 1) % 3);
+
+    modeChanged = true; //optimization
     }
   else {
     g_buttonPressed = false;
@@ -48,10 +51,14 @@ void loop() {
   switch (currentMode)
   {
   case LedMode::AlwaysOn:
-    g_led.set(LedState::On);
+    if (modeChanged) {
+      g_led.set(LedState::On);
+    }
     break;
   case LedMode::AlwaysOff:
-    g_led.set(LedState::Off);
+    if (modeChanged) {
+      g_led.set(LedState::Off);
+    }
     break;
   
   default:
