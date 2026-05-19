@@ -29,28 +29,49 @@ void setup() {
 void loop() {
   static uint32_t index = 0;
   static uint32_t sumTime = 0;
-  uint32_t time1 = micros();
-  // put your main code here, to run repeatedly:
+  static LedMode currentMode = LedMode::Blink;
+  static uint64_t lastDebouncetime = millis();
+
   static uint32_t lastToggle = 0;
   static bool isOn = false;
 
-  if (millis() - lastToggle > Config::BLINK_INTERVAL_MS) {
-    lastToggle = millis();
-    isOn = !isOn;
-    if(isOn)
-      g_led.set(LedState::On);
-    else
-      g_led.set(LedState::Off);
+  uint32_t time1 = micros();
+  if(g_buttonPressed && millis() - lastDebouncetime > Config::DEBOUNCE_MS) {
+    lastDebouncetime = millis();
+    g_buttonPressed = false;
+    currentMode = static_cast<LedMode>((static_cast<uint8_t>(currentMode) + 1) % 3);
     }
+  else {
+    g_buttonPressed = false;
+  }
+  
+  switch (currentMode)
+  {
+  case LedMode::AlwaysOn:
+    g_led.set(LedState::On);
+    break;
+  case LedMode::AlwaysOff:
+    g_led.set(LedState::Off);
+    break;
+  
+  default:
+    if (millis() - lastToggle > Config::BLINK_INTERVAL_MS) {
+      lastToggle = millis();
+      isOn = !isOn;
+      if(isOn)
+        g_led.set(LedState::On);
+      else
+        g_led.set(LedState::Off);
+      }
+    break;
+  }
 
-    uint32_t time2 = micros();
-    sumTime = sumTime + time2 - time1;
-    ++index;
-    if (index >= Config::LOOP_REPORT_EVERY) {
-      Serial.println(static_cast<double>(sumTime) / Config::LOOP_REPORT_EVERY);
-      index = 0;
-      sumTime = 0;
-    }
-
-    
+  uint32_t time2 = micros();
+  sumTime = sumTime + time2 - time1;
+  ++index;
+  if (index >= Config::LOOP_REPORT_EVERY) {
+    Serial.println(static_cast<double>(sumTime) / Config::LOOP_REPORT_EVERY);
+    index = 0;
+    sumTime = 0;
+  }   
 }
