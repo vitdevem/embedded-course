@@ -3,14 +3,25 @@
 #include "driver/gpio.h"
 #include "esp_timer.h"
 
+#include "esp_task_wdt.h"
+
 #include "config.h"
 #include "state.h"
 
 #include "esp_log.h"
-
+// State machine cycle: GREEN -> GREEN_BLINK -> YELLOW -> RED -> RED_YELLOW -> GREEN ...
+// YELLOW_BLINK - special mode, toggled by button (interrupts normal cycle)
 enum State currentState = GREEN; // init state
 
 void app_main(void) {
+    esp_task_wdt_add(NULL);
+    esp_task_wdt_config_t wdt_config = {
+        .timeout_ms     = WDT_TIMEOUT_SEC * 1000,
+        .idle_core_mask = 0,
+        .trigger_panic = true,
+    };
+    esp_task_wdt_reconfigure(&wdt_config);
+
     gpio_set_direction(PIN_RED, GPIO_MODE_OUTPUT);
     gpio_set_level(PIN_RED, 0);
     gpio_set_direction(PIN_YELLOW, GPIO_MODE_OUTPUT);
@@ -134,6 +145,8 @@ void app_main(void) {
             stateStart = esp_timer_get_time();
             blinkOn = 0;
         }
+        //vTaskDelay(10000 / portTICK_PERIOD_MS); // 10 seconds - for debug watchdog!
+        esp_task_wdt_reset();
         vTaskDelay(10 / portTICK_PERIOD_MS);
     }
 }

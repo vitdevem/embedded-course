@@ -1,6 +1,7 @@
 #pragma once
 
 //#define DEBUG //Release
+#define WDT_TIMEOUT_SEC 5
 
 #include "driver/gpio.h"
 
